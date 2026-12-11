@@ -1,9 +1,6 @@
 // Verify the exact UTF-8 payload the registry signed, before reading any entries.
 const key = '98b4ce0b61f8de3f4b29248c8a635d32d0891cec315e987c5a945d2824e3590e';
-const origins = [
-   'https://plugins.sunbird.tools',
-   'https://sunbird-plugin-registry.mantikafasi.workers.dev',
-];
+const origins = ['https://sunbird-tools.github.io/plugins', 'https://plugins.sunbird.tools'];
 const bytes = (hex: string) =>
    Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 
