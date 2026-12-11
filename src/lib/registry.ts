@@ -44,7 +44,7 @@ export function parseIndex(text: string, origin: string, loader: string) {
          releases.set(name, null);
          continue;
       }
-      releases.set(name, { ...plugin, url: origin + '/' + name + '/' + version + '/plugin.wasm' });
+      releases.set(name, { ...plugin, url: `${origin}/${name}/${version}/plugin.wasm` });
    }
    return releases;
 }
@@ -52,13 +52,13 @@ export function parseIndex(text: string, origin: string, loader: string) {
 async function load() {
    const get = async (url: string) => {
       const response = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(5000) });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.text();
    };
    const loader: string = JSON.parse(await get('/version.json')).loader;
    for (const origin of origins) {
       try {
-         return parseIndex(await get(origin + '/index.json'), origin, loader);
+         return parseIndex(await get(`${origin}/index.json`), origin, loader);
       } catch {
          // A stale mirror must never make the local catalog unavailable.
       }
@@ -72,11 +72,11 @@ export const registry = () => (snapshot ??= load().catch(() => new Map<string, R
 
 export async function downloadPlugin(plugin: RegistryPlugin) {
    const response = await fetch(plugin.url);
-   if (!response.ok) throw new Error(plugin.name + ' download failed');
+   if (!response.ok) throw new Error(`${plugin.name} download failed`);
    const data = await response.arrayBuffer();
    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
    const expected = bytes(plugin.sha256);
    if (!digest.every((byte, i) => byte === expected[i]))
-      throw new Error(plugin.name + ' failed SHA-256 verification');
+      throw new Error(`${plugin.name} failed SHA-256 verification`);
    return new Uint8Array(data);
 }

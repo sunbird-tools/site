@@ -77,7 +77,7 @@ export async function readPlugins(): Promise<PluginSource[] | null> {
    const plugins: PluginSource[] = await Promise.all(
       picked.map(async ({ value: name }) => {
          const release = releases.get(name);
-         if (release === null) throw new Error(name + ' needs a newer Sunbird build');
+         if (release === null) throw new Error(`${name} needs a newer Sunbird build`);
          if (release) return { name, source: await downloadPlugin(release) };
          if (!formats.has(name)) throw new Error(`${name} is no longer offered, reload the page`);
          return {
