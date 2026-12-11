@@ -1,0 +1,28 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props {
+   class?: string;
+   style?: HTMLAttributes<'div'>['style'];
+   [cid: `data-astro-cid-${string}`]: true;
+}
+
+const { style, class: className, ...rest } = Astro.props;
+---
+
+<div style={style || {}} class={className} {...rest}>
+   <svg
+      width="99.235268mm"
+      height="199.8567mm"
+      viewBox="0 0 99.235268 199.8567"
+      version="1.1"
+      {...rest}
+   >
+      <g transform="translate(-0.31776715,-0.26458333)">
+         <path
+            style="fill:#ff0303;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.264583px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+            d="M 42.862499,0.26458333 52.122916,0.52916666 54.282225,187.74457 94.587399,153.32214 99.553035,159.74688 50.716997,200.1213 0.31776712,159.67119 4.9092286,151.8488 43.340763,186.18917 Z"
+         />
+      </g>
+   </svg>
+</div>
