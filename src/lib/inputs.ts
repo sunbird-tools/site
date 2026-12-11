@@ -1,6 +1,7 @@
 import { ABIS, DENSITIES, FRIDA, PACKAGE, SIDE_LABEL, type Abi, type Density } from './discord';
 import { byId } from './dom';
 import { fetchBytes, fetchOk } from './download';
+import { downloadPlugin, registry } from './registry';
 import { Step, log, megabytes } from './progress';
 import type { Frida, FridaScript, PluginSource } from './protocol';
 
@@ -71,9 +72,13 @@ export async function readPlugins(): Promise<PluginSource[] | null> {
    const index: { name: string; format?: string }[] = await (
       await fetchOk('/plugins/index.json', fresh)
    ).json();
+   const releases = await registry();
    const formats = new Map(index.map(({ name, format }) => [name, format]));
    const plugins: PluginSource[] = await Promise.all(
       picked.map(async ({ value: name }) => {
+         const release = releases.get(name);
+         if (release === null) throw new Error(name + ' needs a newer Sunbird build');
+         if (release) return { name, source: await downloadPlugin(release) };
          if (!formats.has(name)) throw new Error(`${name} is no longer offered, reload the page`);
          return {
             name,
