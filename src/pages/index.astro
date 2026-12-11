@@ -365,7 +365,12 @@ for (const card of document.querySelectorAll<HTMLButtonElement>('[data-select-ta
       const target = card.dataset.selectTab;
       if (!isTab(target)) return;
       selectTab(target);
-      byId('platform-tabs', HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      byId(`tab-${target}`, HTMLButtonElement).focus({ preventScroll: true });
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      byId('platform-tabs', HTMLElement).scrollIntoView({
+         behavior: reducedMotion ? 'instant' : 'smooth',
+         block: 'start',
+      });
    };
 }
 
