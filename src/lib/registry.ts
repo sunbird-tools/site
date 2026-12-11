@@ -1,6 +1,6 @@
 // Verify the exact UTF-8 payload the registry signed, before reading any entries.
 const key = '98b4ce0b61f8de3f4b29248c8a635d32d0891cec315e987c5a945d2824e3590e';
-const origins = ['https://sunbird-tools.github.io/plugins', 'https://plugins.sunbird.tools'];
+const origins = ['https://plugins.sunbird.tools', 'https://sunbird-tools.github.io/plugins'];
 const bytes = (hex: string) =>
    Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 
@@ -15,6 +15,9 @@ interface Release {
 }
 
 export type RegistryPlugin = Release & { url: string };
+
+// A null entry hides the copy still bundled in older site archives.
+type Catalog = Map<string, RegistryPlugin | null>;
 
 export async function verifyIndex(text: string, origin: string, loader: string) {
    if (text.length > 1 << 20) throw new Error('Plugin registry too large');
@@ -32,9 +35,15 @@ export async function verifyIndex(text: string, origin: string, loader: string) 
    )
       throw new Error('Invalid plugin registry signature');
    const data = JSON.parse(payload);
-   if (data.schema !== 1 || !Array.isArray(data.plugins))
+   if (
+      data.schema !== 1 ||
+      !Array.isArray(data.plugins) ||
+      typeof data['min-sunbird'] !== 'string' ||
+      !data['min-sunbird']
+   )
       throw new Error('Unknown registry schema');
-   const releases = new Map<string, RegistryPlugin>();
+   const releases: Catalog = new Map();
+   const compatible = loader >= data['min-sunbird'];
    // The signed list is newest first within each plugin.
    for (const plugin of data.plugins) {
       const { name, version, sha256, format } = plugin;
@@ -45,7 +54,11 @@ export async function verifyIndex(text: string, origin: string, loader: string) 
          format !== 'wasm'
       )
          throw new Error('Invalid plugin release');
-      if (releases.has(name) || (plugin['min-sunbird'] && plugin['min-sunbird'] > loader)) continue;
+      if (releases.get(name)) continue;
+      if (!compatible || (plugin['min-sunbird'] && plugin['min-sunbird'] > loader)) {
+         releases.set(name, null);
+         continue;
+      }
       releases.set(name, { ...plugin, url: origin + '/' + name + '/' + version + '/plugin.wasm' });
    }
    return releases;
@@ -69,7 +82,7 @@ async function load() {
 }
 
 // Share one verified snapshot between the selection UI and the patcher.
-let snapshot: Promise<Map<string, RegistryPlugin>> | undefined;
+let snapshot: Promise<Catalog> | undefined;
 export const registry = () => (snapshot ??= load().catch(() => new Map<string, RegistryPlugin>()));
 
 export async function downloadPlugin(plugin: RegistryPlugin) {

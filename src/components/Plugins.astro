@@ -342,8 +342,15 @@ const updateCount = () => {
 grid.addEventListener('change', updateCount);
 let selectAll = false;
 void registry().then((releases) => {
-   for (const release of releases.values()) {
-      const existing = boxes.find((box) => box.value === release.name);
+   for (const [name, release] of releases) {
+      const existing = boxes.find((box) => box.value === name);
+      if (!release) {
+         if (existing) {
+            boxes.splice(boxes.indexOf(existing), 1);
+            existing.closest('label')?.remove();
+         }
+         continue;
+      }
       const template = byId('registry-row', HTMLTemplateElement);
       const fragment = document.importNode(template.content, true);
       const input = fragment.querySelector('input')!;
