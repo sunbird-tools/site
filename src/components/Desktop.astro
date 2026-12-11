@@ -39,20 +39,20 @@ const mirrorHost = new URL(MIRROR).host;
             <h3>Discord Phoenix</h3>
             <p class="note">
                From {mirrorHost}, a third-party mirror Sunbird does not run. Compare the
-               SHA-256 of what you download with the one listed here. Copy gives the full address
-               to paste into your browser.
+               SHA-256 of what you download with the one listed here. Copy a link and paste it
+               into your browser&apos;s address bar to download.
             </p>
             <ul class="builds">
                {WINDOWS_BUILDS.map((build) => (
                      <li>
                         <b>{build.name}</b>
                         <div class="cmd-row">
-                           <pre>{build.path}</pre>
-                           <button type="button" class="copy-btn" data-host={MIRROR} data-path={build.path}>
-                              Copy
+                           <pre class="url">{`${MIRROR}/${build.path}`}</pre>
+                           <button type="button" class="copy-btn" data-copy={`${MIRROR}/${build.path}`}>
+                              Copy link
                            </button>
                         </div>
-                        <code>{MIRRORED[build.path]}</code>
+                        <code>SHA-256 {MIRRORED[build.path]}</code>
                      </li>
                   ))}
             </ul>
@@ -192,38 +192,55 @@ pre {
    border: 1px solid var(--border);
    border-radius: var(--radius);
    user-select: all;
+
+   &.url {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+   }
 }
 
 .copy-btn {
    flex-shrink: 0;
+   min-width: 96px;
    padding: 8px 14px;
    font-size: 13px;
    font-weight: 600;
-   color: var(--text);
-   background: var(--surface-2);
-   border: 1px solid var(--border-strong);
 
-   &:hover:not(:disabled) {
-      background: var(--hover);
-      border-color: var(--text);
+   &[data-state="copied"],
+   &[data-state="copied"]:hover {
+      background: var(--ok);
+      border-color: var(--ok);
+   }
+
+   &[data-state="failed"],
+   &[data-state="failed"]:hover {
+      background: var(--err);
+      border-color: var(--err);
    }
 }
 </style>
 
 <script>
 for (const button of document.querySelectorAll<HTMLButtonElement>('.copy-btn')) {
+   const label = button.textContent?.trim() || 'Copy';
+   let reset: number | undefined;
+   const show = (state: 'copied' | 'failed', text: string) => {
+      window.clearTimeout(reset);
+      button.dataset.state = state;
+      button.textContent = text;
+      reset = window.setTimeout(() => {
+         delete button.dataset.state;
+         button.textContent = label;
+      }, 1500);
+   };
    button.onclick = async () => {
-      const { copy, host, path } = button.dataset;
-      const text = copy ?? (host && path ? `${host}/${path}` : undefined);
+      const text = button.dataset.copy;
       if (!text) return;
       try {
          await navigator.clipboard.writeText(text);
-         button.textContent = 'Copied';
-         window.setTimeout(() => {
-            button.textContent = 'Copy';
-         }, 1500);
+         show('copied', 'Copied');
       } catch {
-         button.textContent = 'Failed';
+         show('failed', 'Failed');
       }
    };
 }
