@@ -38,9 +38,10 @@ const mirrorHost = new URL(MIRROR).host;
          <div class="os">
             <h3>Discord Phoenix</h3>
             <p class="note">
-               From {mirrorHost}, a third-party mirror Sunbird does not run. Compare the
-               SHA-256 of what you download with the one listed here. Copy gives the full address
-               to paste into your browser.
+               From {mirrorHost}, a third-party mirror Sunbird does not run. The SHA-256 checksums
+               below come from the mirror. A match confirms the download matches the mirror&apos;s
+               published checksum. It does not verify that Discord published the file. Copy gives
+               the full address to paste into your browser.
             </p>
             <ul class="builds">
                {WINDOWS_BUILDS.map((build) => (
