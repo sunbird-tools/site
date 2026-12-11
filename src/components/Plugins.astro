@@ -27,6 +27,16 @@ const plugins = await getCollection('plugins');
       </label>
 
       <div id="jsp">
+         <template id="registry-row">
+            <label class="plugin-item">
+               <input type="checkbox" />
+               <span class="plugin-copy">
+                  <span class="plugin-name"></span>
+                  <span class="plugin-desc"></span>
+                  <span class="plugin-warn"></span>
+               </span>
+            </label>
+         </template>
          <div class="plugin-grid" id="jsp-bundled">
             {plugins.map(({ data: plugin }) => (
                   <label class="plugin-item">
@@ -298,6 +308,7 @@ const plugins = await getCollection('plugins');
 </style>
 
 <script>
+import { registry } from '../lib/registry';
 import { FRIDA } from '../lib/discord';
 import { byId } from '../lib/dom';
 
@@ -321,21 +332,48 @@ const syncFrida = () => {
 fridaOn.onchange = syncFrida;
 syncFrida();
 
-const boxes = [...document.querySelectorAll<HTMLInputElement>('#jsp-bundled input')];
+const grid = byId('jsp-bundled', HTMLElement);
+const boxes = [...grid.querySelectorAll<HTMLInputElement>('input')];
 const count = byId('plugin-count', HTMLElement);
 const updateCount = () => {
    const picked = boxes.filter((box) => box.checked).length;
    count.textContent = `${picked} of ${boxes.length}`;
 };
-for (const box of boxes) box.onchange = updateCount;
+grid.addEventListener('change', updateCount);
+let selectAll = false;
+void registry().then((releases) => {
+   for (const release of releases.values()) {
+      const existing = boxes.find((box) => box.value === release.name);
+      const template = byId('registry-row', HTMLTemplateElement);
+      const fragment = document.importNode(template.content, true);
+      const input = fragment.querySelector('input')!;
+      input.value = release.name;
+      input.checked = existing?.checked ?? selectAll;
+      fragment.querySelector('.plugin-name')!.textContent = release.name + ' v' + release.version;
+      fragment.querySelector('.plugin-desc')!.textContent = release.description;
+      const warning = fragment.querySelector('.plugin-warn')!;
+      if (release.warning) warning.textContent = release.warning;
+      else warning.remove();
+      if (existing) {
+         boxes[boxes.indexOf(existing)] = input;
+         existing.closest('label')!.replaceWith(fragment);
+      } else {
+         boxes.push(input);
+         grid.append(fragment);
+      }
+   }
+   grid.dispatchEvent(new Event('change', { bubbles: true }));
+});
 updateCount();
 
 byId('plugins-all', HTMLButtonElement).onclick = () => {
+   selectAll = true;
    for (const box of boxes) box.checked = true;
    updateCount();
 };
 
 byId('plugins-none', HTMLButtonElement).onclick = () => {
+   selectAll = false;
    for (const box of boxes) box.checked = false;
    updateCount();
 };
