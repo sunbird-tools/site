@@ -29,9 +29,9 @@ const plugins = await getCollection('plugins');
       <div id="jsp">
          <template id="registry-row">
             <label class="plugin-item">
-               <input type="checkbox" />
+               <input type="checkbox">
                <span class="plugin-copy">
-                  <span class="plugin-name"></span>
+                  <span class="plugin-name">Plugin</span>
                   <span class="plugin-desc"></span>
                   <span class="plugin-warn"></span>
                </span>
@@ -310,7 +310,7 @@ const plugins = await getCollection('plugins');
 <script>
 import { registry } from '../lib/registry';
 import { FRIDA } from '../lib/discord';
-import { byId } from '../lib/dom';
+import { byId, query } from '../lib/dom';
 
 const runtime = byId('runtime', HTMLInputElement);
 const jsp = byId('jsp', HTMLElement);
@@ -353,17 +353,18 @@ void registry().then((releases) => {
       }
       const template = byId('registry-row', HTMLTemplateElement);
       const fragment = document.importNode(template.content, true);
-      const input = fragment.querySelector('input')!;
+      const input = query(fragment, 'input', HTMLInputElement);
       input.value = release.name;
       input.checked = existing?.checked ?? selectAll;
-      fragment.querySelector('.plugin-name')!.textContent = release.name + ' v' + release.version;
-      fragment.querySelector('.plugin-desc')!.textContent = release.description;
-      const warning = fragment.querySelector('.plugin-warn')!;
+      query(fragment, '.plugin-name', HTMLSpanElement).textContent =
+         `${release.name} v${release.version}`;
+      query(fragment, '.plugin-desc', HTMLSpanElement).textContent = release.description;
+      const warning = query(fragment, '.plugin-warn', HTMLSpanElement);
       if (release.warning) warning.textContent = release.warning;
       else warning.remove();
       if (existing) {
          boxes[boxes.indexOf(existing)] = input;
-         existing.closest('label')!.replaceWith(fragment);
+         existing.closest('label')?.replaceWith(fragment);
       } else {
          boxes.push(input);
          grid.append(fragment);
