@@ -97,19 +97,10 @@ export const MIRRORED: Readonly<Record<string, string>> = {
       '509ccd11e8096ea8b8f9016c424e36f8b47e2614b4a7e9eb11f186af00b9a42e',
    'ios/discord-358.0-125070.ipa':
       '3dc2d33a680757bc30d83033e97cc63b828155b755d892bf9a209b7e441a2cf8',
-   'desktop/gd033504/windows-x64-setup.exe':
-      '99ad256dff7a22e513b7c015e840338e3dae870741c6db2848259089462528f8',
-   'desktop/gd033504/windows-arm64-setup.exe':
-      '5d3b99fcd3e15a4847772c488fad6fc2917ca8d9dbe12afa30413d30f33971c4',
 };
 
 /** The decrypted IPA the iOS patcher was checked against. */
 export const IOS_IPA = { version: '358.0', path: 'ios/discord-358.0-125070.ipa' } as const;
-
-export const WINDOWS_BUILDS = [
-   { name: 'Windows x64', path: 'desktop/gd033504/windows-x64-setup.exe' },
-   { name: 'Windows arm64', path: 'desktop/gd033504/windows-arm64-setup.exe' },
-] as const;
 
 export const PACKAGE = 'com.discord';
 export const SIDE_LABEL = 'Discord Phoenix';

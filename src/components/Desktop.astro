@@ -1,7 +1,4 @@
 ---
-import { MIRROR, MIRRORED, WINDOWS_BUILDS } from '../lib/discord';
-import Arrow from './Arrow.astro';
-
 interface Props {
    os: 'windows' | 'linux' | 'macos';
 }
@@ -12,7 +9,6 @@ const ASSETS = 'https://assets.sunbird.tools/plugins';
 // downloads are a release page and copyable URLs until the launcher is signed.
 const RELEASES = 'https://github.com/sunbird-tools/sunbird/releases/latest';
 const INSTALL_CMD = `curl -fsSL ${ASSETS}/install-discord.sh | sh`;
-const mirrorHost = new URL(MIRROR).host;
 ---
 
 <section class="group">
@@ -24,7 +20,7 @@ const mirrorHost = new URL(MIRROR).host;
          {os !== 'windows' ? (
             <b>One command installs Discord Phoenix and Sunbird.</b>
          ) : (
-            <b>Install Discord Phoenix first.</b>
+            <b>One download installs Discord Phoenix and Sunbird.</b>
          )}{' '}
          Sunbird starts it with the runtime loaded and updates itself on every launch. Discord's own
          files are never changed, so Discord updates don't undo it.
@@ -37,43 +33,17 @@ const mirrorHost = new URL(MIRROR).host;
 
       {os === 'windows' && (
          <div class="os">
-            <h3>Discord Phoenix</h3>
-            <p class="note">
-               From {mirrorHost}, a third-party mirror Sunbird does not run. Compare the
-               SHA-256 of what you download with the one listed here. Copy gives the full address
-               to paste into your browser.
-            </p>
-            <ul class="builds">
-               {WINDOWS_BUILDS.map((build) => (
-                     <li>
-                        <b>{build.name}</b>
-                        <div class="cmd-row">
-                           <pre>{build.path}</pre>
-                           <div class="copy-btn__container">
-                              <button type="button" class="copy-btn copy-btn--windows" data-host={MIRROR} data-path={build.path}>
-                                 Copy
-                              </button>
-                              <Arrow class="arrow" style={{ rotate: "45deg" }} />
-                              <Arrow class="arrow" style={{ rotate: "165deg" }} />
-                              <Arrow class="arrow" style={{ rotate: "285deg" }} />
-                           </div>
-                        </div>
-                        <code>{MIRRORED[build.path]}</code>
-                     </li>
-                  ))}
-            </ul>
-         </div>
-      )}
-
-      {os === 'windows' && (
-         <div class="os">
-            <h3>Sunbird</h3>
+            <h3>Discord Phoenix and Sunbird</h3>
             <a class="button dl" href={RELEASES}>Open the latest release on GitHub</a>
             <p class="note">
                Download <code>sunbird-windows-x86_64.exe</code>, or{' '}
-               <code>sunbird-windows-aarch64.exe</code>{' '}on Arm, and run it once. It installs to <code>%LOCALAPPDATA%\Sunbird</code> and adds a Sunbird
-               shortcut to the Start Menu and Desktop. Uninstall with{' '}
-               <code>sunbird.exe --uninstall</code>{' '}in that folder.
+               <code>sunbird-windows-aarch64.exe</code>{' '}on Arm, and run it once. Without Discord
+               Phoenix it offers the builds to install: the first is the one Sunbird supports. It
+               downloads it from Discord, checks its SHA-256 and installs it into{' '}
+               <code>%LOCALAPPDATA%\DiscordPhoenix\app</code>, where Discord&apos;s own setup puts it.
+               Sunbird installs to <code>%LOCALAPPDATA%\Sunbird</code> and adds a shortcut to the
+               Start Menu and Desktop. Run <code>sunbird.exe --install-discord</code>{' '}in that folder
+               to switch builds, or <code>sunbird.exe --uninstall</code>{' '}to uninstall.
             </p>
          </div>
       )}
@@ -161,25 +131,6 @@ h3 {
    width: 100%;
 }
 
-.builds {
-   display: grid;
-   gap: 10px;
-   margin: 0;
-   padding: 0;
-   list-style: none;
-
-   & li {
-      display: grid;
-      gap: 6px;
-   }
-
-   & code {
-      font: 11.5px / 1.4 var(--mono-family);
-      color: var(--muted);
-      overflow-wrap: anywhere;
-   }
-}
-
 .cmd-row {
    display: flex;
    align-items: stretch;
@@ -200,53 +151,6 @@ pre {
    user-select: all;
 }
 
-@keyframes redeem {
-   from,
-   to {
-      color: #fff;
-      background-color: #ff0000;
-   }
-   14% {
-      color: #fff;
-      background-color: #ff8800;
-   }
-   28% {
-      color: #000;
-      background-color: #ffff00;
-   }
-   42% {
-      color: #000;
-      background-color: #00ff00;
-   }
-   56% {
-      color: #000;
-      background-color: #00ffff;
-   }
-   70% {
-      color: #fff;
-      background-color: #0000ff;
-   }
-   84% {
-      color: #fff;
-      background-color: #ff00ff;
-   }
-}
-
-@keyframes arrow {
-   from,
-   to {
-      opacity: 1;
-      translate: -50% calc(-100% - 2rem);
-   }
-   50% {
-      translate: -50% calc(-100% - 4rem);
-   }
-}
-
-.copy-btn__container {
-   position: relative;
-}
-
 .copy-btn {
    flex-shrink: 0;
    padding: 8px 14px;
@@ -261,48 +165,15 @@ pre {
       border-color: var(--text);
    }
 }
-
-.arrow {
-   position: absolute;
-   pointer-events: none;
-
-   top: 50%;
-   left: 50%;
-   width: 0;
-   height: 0;
-}
-
-.arrow > svg {
-   transform-origin: bottom center;
-
-   translate: -50% calc(-100% - 2rem);
-   scale: 20%;
-
-   opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-   .builds:not(.copied) {
-      & .copy-btn--windows {
-         animation: redeem 2s linear 30s infinite;
-      }
-
-      & .arrow > svg {
-         animation: arrow 1s ease-in-out 30s infinite;
-      }
-   }
-}
 </style>
 
 <script>
 for (const button of document.querySelectorAll<HTMLButtonElement>('.copy-btn')) {
    button.onclick = async () => {
-      const { copy, host, path } = button.dataset;
-      const text = copy ?? (host && path ? `${host}/${path}` : undefined);
+      const text = button.dataset.copy;
       if (!text) return;
       try {
          await navigator.clipboard.writeText(text);
-         button.closest('.builds')?.classList.add('copied');
          button.textContent = 'Copied';
          window.setTimeout(() => {
             button.textContent = 'Copy';
