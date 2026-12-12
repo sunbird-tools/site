@@ -1,5 +1,6 @@
 ---
 import { MIRROR, MIRRORED, WINDOWS_BUILDS } from '../lib/discord';
+import Arrow from './Arrow.astro';
 
 interface Props {
    os: 'windows' | 'linux' | 'macos';
@@ -48,9 +49,14 @@ const mirrorHost = new URL(MIRROR).host;
                         <b>{build.name}</b>
                         <div class="cmd-row">
                            <pre>{build.path}</pre>
-                           <button type="button" class="copy-btn" data-host={MIRROR} data-path={build.path}>
-                              Copy
-                           </button>
+                           <div class="copy-btn__container">
+                              <button type="button" class="copy-btn copy-btn--windows" data-host={MIRROR} data-path={build.path}>
+                                 Copy
+                              </button>
+                              <Arrow class="arrow" style={{ rotate: "45deg" }} />
+                              <Arrow class="arrow" style={{ rotate: "165deg" }} />
+                              <Arrow class="arrow" style={{ rotate: "285deg" }} />
+                           </div>
                         </div>
                         <code>{MIRRORED[build.path]}</code>
                      </li>
@@ -194,6 +200,53 @@ pre {
    user-select: all;
 }
 
+@keyframes redeem {
+   from,
+   to {
+      color: #fff;
+      background-color: #ff0000;
+   }
+   14% {
+      color: #fff;
+      background-color: #ff8800;
+   }
+   28% {
+      color: #000;
+      background-color: #ffff00;
+   }
+   42% {
+      color: #000;
+      background-color: #00ff00;
+   }
+   56% {
+      color: #000;
+      background-color: #00ffff;
+   }
+   70% {
+      color: #fff;
+      background-color: #0000ff;
+   }
+   84% {
+      color: #fff;
+      background-color: #ff00ff;
+   }
+}
+
+@keyframes arrow {
+   from,
+   to {
+      opacity: 1;
+      translate: -50% calc(-100% - 2rem);
+   }
+   50% {
+      translate: -50% calc(-100% - 4rem);
+   }
+}
+
+.copy-btn__container {
+   position: relative;
+}
+
 .copy-btn {
    flex-shrink: 0;
    padding: 8px 14px;
@@ -208,6 +261,37 @@ pre {
       border-color: var(--text);
    }
 }
+
+.arrow {
+   position: absolute;
+   pointer-events: none;
+
+   top: 50%;
+   left: 50%;
+   width: 0;
+   height: 0;
+}
+
+.arrow > svg {
+   transform-origin: bottom center;
+
+   translate: -50% calc(-100% - 2rem);
+   scale: 20%;
+
+   opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+   .builds:not(.copied) {
+      & .copy-btn--windows {
+         animation: redeem 2s linear 30s infinite;
+      }
+
+      & .arrow > svg {
+         animation: arrow 1s ease-in-out 30s infinite;
+      }
+   }
+}
 </style>
 
 <script>
@@ -218,6 +302,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.copy-btn')) 
       if (!text) return;
       try {
          await navigator.clipboard.writeText(text);
+         button.closest('.builds')?.classList.add('copied');
          button.textContent = 'Copied';
          window.setTimeout(() => {
             button.textContent = 'Copy';
