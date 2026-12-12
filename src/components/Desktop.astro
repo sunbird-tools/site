@@ -262,13 +262,9 @@ pre {
    }
 }
 
-.copy-btn--windows {
-   animation: redeem 2s linear infinite;
-   animation-delay: 30s;
-}
-
 .arrow {
    position: absolute;
+   pointer-events: none;
 
    top: 50%;
    left: 50%;
@@ -285,9 +281,16 @@ pre {
    opacity: 0;
 }
 
-.copy-btn--windows ~ .arrow > svg {
-   animation: arrow 1s ease-in-out infinite;
-   animation-delay: 30s;
+@media (prefers-reduced-motion: no-preference) {
+   .builds:not(.copied) {
+      & .copy-btn--windows {
+         animation: redeem 2s linear 30s infinite;
+      }
+
+      & .arrow > svg {
+         animation: arrow 1s ease-in-out 30s infinite;
+      }
+   }
 }
 </style>
 
@@ -299,6 +302,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.copy-btn')) 
       if (!text) return;
       try {
          await navigator.clipboard.writeText(text);
+         button.closest('.builds')?.classList.add('copied');
          button.textContent = 'Copied';
          window.setTimeout(() => {
             button.textContent = 'Copy';
