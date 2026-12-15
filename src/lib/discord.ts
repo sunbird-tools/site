@@ -1,7 +1,11 @@
+import pins from '../pkg/discord.json';
+
 export const TRACKER = 'https://tracker.vendetta.rocks';
 
-/** Builds the patcher was checked against, newest first. Newer ones are offered too, and the patcher refuses if its anchors moved. */
-export const VERIFIED: readonly number[] = [357200, 356207];
+/** Builds the patcher was checked against, newest first: the release's Android pin, then the mirrored ones. Newer ones are offered too, and the patcher refuses if its anchors moved. */
+export const VERIFIED: readonly number[] = [
+   ...new Set([pins.android.versionCode, 357200, 356207]),
+].sort((left, right) => right - left);
 
 export const DENSITIES = [
    { name: 'ldpi', dpi: 120 },
