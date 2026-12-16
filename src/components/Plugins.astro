@@ -11,6 +11,18 @@ const plugins = await getCollection('plugins');
          <span class="count" id="plugin-count"> 0 of {plugins.length} </span>
          <button type="button" class="text-btn" id="plugins-all">All</button>
          <button type="button" class="text-btn" id="plugins-none">None</button>
+         <label class="text-btn" title="Pick the plugins a sunbird-plugins.json lists">
+            Import
+            <input type="file" id="plugins-import" accept=".json,application/json" hidden>
+         </label>
+         <button
+            type="button"
+            class="text-btn"
+            id="plugins-export"
+            title="Save the picked plugins as sunbird-plugins.json"
+         >
+            Export
+         </button>
       </div>
    </div>
 
@@ -134,6 +146,7 @@ const plugins = await getCollection('plugins');
 
 .text-btn {
    padding: 0;
+   cursor: pointer;
    font-size: 13px;
    font-weight: 600;
    color: var(--muted);
@@ -384,6 +397,70 @@ byId('plugins-none', HTMLButtonElement).onclick = () => {
    selectAll = false;
    for (const box of boxes) box.checked = false;
    updateCount();
+};
+
+// Sunbird's Export writes this file (`crates/runtime/src/plugin_list.rs`).
+// Settings in it apply only when it is imported in the app.
+const LIST_FILE = 'sunbird-plugins.json';
+
+function listedNames(text: string) {
+   if (text.length > 1 << 20) throw new Error('the file is over 1 MiB, not a plugin list');
+   const data: unknown = JSON.parse(text);
+   if (
+      typeof data !== 'object' ||
+      data === null ||
+      !('sunbird' in data) ||
+      typeof data.sunbird !== 'number' ||
+      !('plugins' in data) ||
+      !Array.isArray(data.plugins)
+   )
+      throw new Error('not a Sunbird plugin list');
+   if (data.sunbird > 1) throw new Error('made by a newer Sunbird than this site reads');
+   const names = new Set<string>();
+   for (const plugin of data.plugins) {
+      if (
+         typeof plugin?.name === 'string' &&
+         /^[A-Za-z0-9_-]{1,64}$/.test(plugin.name) &&
+         plugin.enabled !== false
+      )
+         names.add(plugin.name);
+   }
+   return names;
+}
+
+const importInput = byId('plugins-import', HTMLInputElement);
+importInput.onchange = async () => {
+   const [file] = importInput.files ?? [];
+   importInput.value = '';
+   if (!file) return;
+   try {
+      const names = listedNames(await file.text());
+      // The registry's rows must be in place before they are picked.
+      await registry();
+      selectAll = false;
+      for (const box of boxes) box.checked = names.has(box.value);
+      runtime.checked = true;
+      syncRuntime();
+      updateCount();
+      const missing = [...names].filter((name) => !boxes.some((box) => box.value === name));
+      if (missing.length) alert(`Not offered here: ${missing.join(', ')}`);
+   } catch (error) {
+      alert(`Could not import ${file.name}: ${error instanceof Error ? error.message : error}`);
+   }
+};
+
+byId('plugins-export', HTMLButtonElement).onclick = () => {
+   const plugins = boxes
+      .filter((box) => box.checked)
+      .map((box) => ({ name: box.value, enabled: true }));
+   const blob = new Blob([`${JSON.stringify({ sunbird: 1, plugins }, null, 2)}\n`], {
+      type: 'application/json',
+   });
+   const link = document.createElement('a');
+   link.href = URL.createObjectURL(blob);
+   link.download = LIST_FILE;
+   link.click();
+   URL.revokeObjectURL(link.href);
 };
 
 function bindFileLabel(inputId: string, labelId: string, onUpdate?: (count: number) => void) {
