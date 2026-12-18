@@ -1,0 +1,56 @@
+name: Sync site from Gerrit
+
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency: site-gerrit-sync
+
+jobs:
+  sync:
+    if: github.repository == 'sunbird-tools/site' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: gerrit-sync
+      deployment: false
+    steps:
+      - name: Check that Gerrit main contains GitHub main
+        id: compare
+        shell: bash
+        run: |
+          set -euo pipefail
+          tip() { git ls-remote --exit-code "$1" refs/heads/main | cut -f1; }
+          source=https://review.sunbird.tools/sunbird-tools/site
+          current=$(tip https://github.com/sunbird-tools/site.git)
+          upstream=$(tip "$source")
+          if [[ "$current" == "$upstream" && "$GITHUB_EVENT_NAME" == schedule ]]; then
+            echo "Already up to date at $current"
+            exit 0
+          fi
+
+          # Never check out or execute files from the incoming commit.
+          git clone --bare --single-branch --branch main --no-tags "$source" site.git
+          if ! git -C site.git merge-base --is-ancestor "$current" refs/heads/main; then
+            echo "::error::GitHub main ($current) is not an ancestor of Gerrit main. Reconcile the branches in Gerrit."
+            exit 1
+          fi
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+
+      - name: Fast-forward GitHub main and trigger Pages
+        if: steps.compare.outputs.ready == 'true'
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.SITE_SYNC_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key" "$key.hosts"' EXIT
+          printf '%s\n' "${DEPLOY_KEY:?Missing SITE_SYNC_KEY}" > "$key"
+          unset DEPLOY_KEY
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$key.hosts"
+          export GIT_SSH_COMMAND="ssh -F none -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$key.hosts -i $key"
+          git -C site.git push git@github.com:sunbird-tools/site.git refs/heads/main:refs/heads/main
