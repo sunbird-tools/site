@@ -14,9 +14,19 @@ const links = [
 ---
 
 <nav class="top">
-   <a class="wordmark" href="/" title="sunbird"
-      ><span class="dot" aria-hidden="true"></span><span class="sr">sunbird</span></a
-   >
+   <a class="wordmark" href="/" aria-label="Sunbird" title="Sunbird">
+      <svg width="34" height="34" viewBox="0 -10 120 120" aria-hidden="true">
+         <circle cx="74" cy="32" r="16" />
+         <path
+            d="M13 79 C 33 53, 51 53, 63 71 C 75 53, 92 51, 108 63"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+         />
+      </svg>
+   </a>
    <div class="icons">
       {links.map(({ label, href, path }) => (
             <a class="icon" href={href} title={label}>
@@ -67,19 +77,7 @@ const links = [
 
 .wordmark {
    display: flex;
-   align-items: center;
-   gap: 10px;
-   font-size: 16px;
-   font-weight: 800;
-   letter-spacing: -0.03em;
-   text-decoration: none;
-}
-
-.dot {
-   width: 14px;
-   height: 14px;
-   background: var(--accent);
-   transform: rotate(45deg);
+   fill: light-dark(#e8a33d, #f2b04e);
 }
 
 .icons {
