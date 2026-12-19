@@ -1,5 +1,5 @@
-import { DENSITIES, MIRROR, MIRRORED, TRACKER, type Density } from './discord';
-import { Step, megabytes } from './progress';
+import { DENSITIES, type Density, MIRROR, MIRRORED, TRACKER } from './discord';
+import { megabytes, Step } from './progress';
 
 const DEFAULT_PROXY = 'https://phoenix-apk-proxy.mantikafasi.workers.dev';
 
@@ -47,20 +47,26 @@ async function read(response: Response, step: Step): Promise<Uint8Array<ArrayBuf
       );
    }
 
-   step.done(megabytes(length));
    return length === buffer.length ? buffer : buffer.slice(0, length);
 }
 
-export async function downloadFile(url: string, label: string): Promise<Uint8Array<ArrayBuffer>> {
+async function reportDownload<T extends Uint8Array<ArrayBuffer> | null>(
+   label: string,
+   transfer: (step: Step) => Promise<T>,
+): Promise<T> {
    const step = new Step(`Download ${label}`);
-   const response = await fetch(url);
-
-   if (!response.ok) {
-      step.fail(`HTTP ${response.status}`);
-      throw new Error(`${label}: HTTP ${response.status}`);
+   try {
+      const bytes = await transfer(step);
+      step.done(bytes ? megabytes(bytes.length) : 'not available');
+      return bytes;
+   } catch (error) {
+      step.fail(error instanceof Error ? error.message : 'download failed');
+      throw error;
    }
+}
 
-   return read(response, step);
+export async function downloadFile(url: string, label: string): Promise<Uint8Array<ArrayBuffer>> {
+   return reportDownload(label, async (step) => read(await fetchOk(url), step));
 }
 
 export async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
@@ -95,15 +101,11 @@ export async function download(
    split: string,
    signal?: AbortSignal,
 ): Promise<Uint8Array<ArrayBuffer>> {
-   const step = new Step(`Download ${split}`);
-   const response = await fetchSplit(code, split, signal);
-
-   if (!response.ok) {
-      step.fail(`HTTP ${response.status}`);
-      throw new Error(`${split}: HTTP ${response.status}`);
-   }
-
-   return readSplit(code, split, response, step);
+   return reportDownload(split, async (step) => {
+      const response = await fetchSplit(code, split, signal);
+      if (!response.ok) throw new Error(`${split}: HTTP ${response.status}`);
+      return readSplit(code, split, response, step);
+   });
 }
 
 export async function tryDownload(
@@ -111,11 +113,10 @@ export async function tryDownload(
    split: string,
    signal?: AbortSignal,
 ): Promise<Uint8Array | null> {
-   const step = new Step(`Download ${split}`);
-   const response = await fetchSplit(code, split, signal);
-   if (response.ok) return readSplit(code, split, response, step);
-   step.done('not available');
-   return null;
+   return reportDownload(split, async (step) => {
+      const response = await fetchSplit(code, split, signal);
+      return response.ok ? readSplit(code, split, response, step) : null;
+   });
 }
 
 /** The tracker mirrors only some densities per build (356207 has hdpi and xxhdpi), and Android scales any of them. */
