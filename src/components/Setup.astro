@@ -1,5 +1,5 @@
 ---
-import { ABIS, DENSITIES, LANGUAGES, VERIFIED } from '../lib/discord';
+import { ABIS, LANGUAGES, VERIFIED } from '../lib/discord';
 
 const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
 const languageOptions = LANGUAGES.map((code) => ({
@@ -35,13 +35,7 @@ const languageOptions = LANGUAGES.map((code) => ({
          </div>
          <div class="field">
             <label for="dpi">Screen density</label>
-            <select id="dpi">
-               {DENSITIES.map(({ name, dpi }) => (
-                  <option value={name}>
-                     {name} ({dpi} dpi)
-                  </option>
-               ))}
-            </select>
+            <select id="dpi"></select>
          </div>
          <div class="field">
             <label for="lang">Language</label>
@@ -165,14 +159,42 @@ label {
 </style>
 
 <script>
-import { DENSITIES, LANGUAGES, SIDE_LABEL, TRACKER, VERIFIED } from '../lib/discord';
+import {
+   DENSITIES,
+   LANGUAGES,
+   SIDE_LABEL,
+   TRACKER,
+   VERIFIED,
+   nearestDensities,
+} from '../lib/discord';
 import { byId } from '../lib/dom';
 import { checkPackage } from '../lib/inputs';
+import pins from '../pkg/discord.json';
 import { Build } from '../pkg/patcher_web.js';
 
-const screen = Math.round((window.devicePixelRatio || 1) * 160);
-const density = DENSITIES.find(({ dpi }) => dpi >= screen) ?? DENSITIES.at(-1);
-if (density) byId('dpi', HTMLSelectElement).value = density.name;
+const versions = byId('ver', HTMLSelectElement);
+const density = byId('dpi', HTMLSelectElement);
+const splits = new Map<number, Record<string, unknown>>([
+   [pins.android.versionCode, pins.android.splits],
+]);
+let preferred = Math.round((window.devicePixelRatio || 1) * 160);
+density.onchange = () => {
+   preferred = DENSITIES.find(({ name }) => name === density.value)?.dpi ?? preferred;
+};
+
+function syncDensity() {
+   const files = splits.get(Number(versions.value));
+   const known = DENSITIES.filter(({ name }) => files && Object.hasOwn(files, `config.${name}`));
+   const choices = known.length ? known : DENSITIES;
+   const nearest = nearestDensities(preferred, choices)[0];
+   density.replaceChildren(
+      ...choices.map(
+         ({ name, dpi }) => new Option(`${name} (${dpi} dpi)`, name, false, name === nearest?.name),
+      ),
+   );
+}
+versions.onchange = syncDensity;
+syncDensity();
 
 const language = (navigator.language || 'en').slice(0, 2).toLowerCase();
 if (LANGUAGES.some((known) => known === language)) byId('lang', HTMLSelectElement).value = language;
@@ -200,10 +222,9 @@ interface TrackerIndex {
 }
 
 interface Builds {
-   android?: { versionCode?: number };
+   android?: { versionCode?: number; splits?: Record<string, unknown> };
 }
 
-const versions = byId('ver', HTMLSelectElement);
 const listed = (code: number) => [...versions.options].find(({ value }) => Number(value) === code);
 
 /** Labels `code`, adding it in newest-first order if it isn't listed yet. */
@@ -223,7 +244,10 @@ fetch('https://update.sunbird.tools/discord.json')
    .then((response) => response.json() as Promise<Builds>)
    .then(({ android }) => {
       const code = android?.versionCode;
-      if (code && !VERIFIED.includes(code)) offer(code, 'verified').selected = true;
+      if (!code) return;
+      if (android.splits) splits.set(code, android.splits);
+      if (!VERIFIED.includes(code)) offer(code, 'verified').selected = true;
+      syncDensity();
    })
    .catch(() => {});
 

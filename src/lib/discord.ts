@@ -18,6 +18,13 @@ export const DENSITIES = [
 
 export type Density = (typeof DENSITIES)[number];
 
+/** Android scales the nearest split. Prefer the sharper one on a tie. */
+export function nearestDensities(dpi: number, choices: readonly Density[] = DENSITIES) {
+   return [...choices].sort(
+      (a, b) => Math.abs(a.dpi - dpi) - Math.abs(b.dpi - dpi) || b.dpi - a.dpi,
+   );
+}
+
 export const LANGUAGES = [
    'en',
    'ar',

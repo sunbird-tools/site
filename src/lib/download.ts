@@ -1,4 +1,4 @@
-import { DENSITIES, MIRROR, MIRRORED, TRACKER, type Density } from './discord';
+import { MIRROR, MIRRORED, TRACKER, nearestDensities, type Density } from './discord';
 import { Step, megabytes } from './progress';
 
 const DEFAULT_PROXY = 'https://phoenix-apk-proxy.mantikafasi.workers.dev';
@@ -118,20 +118,16 @@ export async function tryDownload(
    return null;
 }
 
-/** The tracker mirrors only some densities per build (356207 has hdpi and xxhdpi), and Android scales any of them. */
+/** For builds without a split list, show a download row only for the density we find. */
 export async function downloadDensity(
    code: number,
    wanted: Density,
    signal?: AbortSignal,
 ): Promise<Uint8Array> {
-   const nearest = [...DENSITIES].sort(
-      (left, right) =>
-         Math.abs(left.dpi - wanted.dpi) - Math.abs(right.dpi - wanted.dpi) || right.dpi - left.dpi,
-   );
-
-   for (const density of nearest) {
-      const bytes = await tryDownload(code, `config.${density.name}`, signal);
-      if (bytes) return bytes;
+   for (const density of nearestDensities(wanted.dpi)) {
+      const split = `config.${density.name}`;
+      const response = await fetchSplit(code, split, signal);
+      if (response.ok) return readSplit(code, split, response, new Step(`Download ${split}`));
    }
 
    throw new Error('this build has no density split on the tracker');
