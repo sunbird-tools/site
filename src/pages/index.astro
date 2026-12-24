@@ -296,9 +296,11 @@ const questions = [
 
 <script src="../scripts/patch.ts"></script>
 <script>
-import { IOS_IPA, PACKAGE } from '../lib/discord';
+import { IOS_IPA, SIDE_PACKAGE } from '../lib/discord';
 import { byId } from '../lib/dom';
+import { chosenPackage } from '../lib/inputs';
 import type { PlatformId } from '../lib/platforms';
+import { save } from '../lib/preferences';
 
 const VALID_TABS: readonly PlatformId[] = ['android', 'ios', 'windows', 'linux', 'macos'];
 const isTab = (value: string | undefined): value is PlatformId =>
@@ -330,8 +332,9 @@ function selectTab(next: PlatformId, updateHash = true) {
    const hasSteps = steps.childElementCount > 0;
    progress.hidden = !(hasSteps && progress.dataset.owner === next);
 
-   if (updateHash && location.hash !== `#${next}`) {
-      history.replaceState(null, '', `#${next}`);
+   if (updateHash) {
+      save('platform', next);
+      if (location.hash !== `#${next}`) history.replaceState(null, '', `#${next}`);
    }
 }
 
@@ -381,8 +384,6 @@ const summary = byId('summary', HTMLParagraphElement);
 const ipaSummary = byId('ipa-summary', HTMLParagraphElement);
 const ipaFile = byId('ipa-file', HTMLInputElement);
 const version = byId('ver', HTMLSelectElement);
-const mode = byId('mode', HTMLSelectElement);
-const pkg = byId('pkg', HTMLInputElement);
 const runtime = byId('runtime', HTMLInputElement);
 const unlock = byId('unlock', HTMLInputElement);
 const fridaOn = byId('frida-on', HTMLInputElement);
@@ -410,7 +411,7 @@ const update = () => {
    const base = runtime.checked ? pluginLabel : 'unlock only';
    const unlocked = fridaOn.checked ? `${base} + Frida` : base;
    const extras = unlock.checked ? unlocked : 'stock Discord';
-   const target = mode.value === 'replace' ? PACKAGE : pkg.value.trim() || 'com.discord.phoenix';
+   const target = chosenPackage() || SIDE_PACKAGE;
 
    summary.replaceChildren(
       part(`Build ${version.value}`, true),

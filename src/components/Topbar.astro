@@ -146,6 +146,7 @@ const links = [
 
 <script>
 import { byId } from '../lib/dom';
+import { save } from '../lib/preferences';
 
 const root = document.documentElement;
 const system = matchMedia('(prefers-color-scheme: dark)');
@@ -153,6 +154,6 @@ const system = matchMedia('(prefers-color-scheme: dark)');
 byId('theme', HTMLButtonElement).onclick = () => {
    const dark = (root.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark';
    root.dataset.theme = dark ? 'light' : 'dark';
-   localStorage.setItem('theme', root.dataset.theme);
+   save('theme', root.dataset.theme);
 };
 </script>

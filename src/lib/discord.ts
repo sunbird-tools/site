@@ -114,4 +114,5 @@ export const MIRRORED: Readonly<Record<string, string>> = {
 export const IOS_IPA = { version: '358.0', path: 'ios/discord-358.0-125070.ipa' } as const;
 
 export const PACKAGE = 'com.discord';
+export const SIDE_PACKAGE = 'tools.sunbird.sunbird';
 export const SIDE_LABEL = 'Discord Phoenix';

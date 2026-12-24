@@ -26,7 +26,7 @@ Use https://sunbird.tools/ for current versions, build numbers, and SHA-256 chec
 quoting them from memory.
 
 - **Android (9+, arm64 or armv7):** Pick a version, install mode (`Replace Discord` = `com.discord`;
-  `Alongside Discord` = `com.discord.phoenix` by default), architecture, screen density, language,
+  `Alongside Discord` = `tools.sunbird.sunbird` by default), architecture, screen density, language,
   and plugins, then press **Patch Discord** (APK is built in the browser). For `Replace Discord`,
   uninstall Play Store Discord first (different signing key). Update later by patching a newer build
   and installing over the old one to stay signed in. No root or Xposed needed; an optional Frida

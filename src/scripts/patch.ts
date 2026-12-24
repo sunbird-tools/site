@@ -1,4 +1,4 @@
-import { PACKAGE, type Abi } from '../lib/discord';
+import { PACKAGE, SIDE_PACKAGE, type Abi } from '../lib/discord';
 import { byId } from '../lib/dom';
 import {
    PROXY,
@@ -152,7 +152,7 @@ function showManual(splits: Splits) {
 
 go.onclick = async () => {
    if (!checkPackage()) {
-      failure.textContent = 'Use a valid package name like com.discord.phoenix (not com.discord).';
+      failure.textContent = `Use a valid package name like ${SIDE_PACKAGE} (not ${PACKAGE}).`;
       failure.hidden = false;
       byId('pkg', HTMLInputElement).focus();
       return;

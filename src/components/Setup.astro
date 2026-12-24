@@ -1,5 +1,5 @@
 ---
-import { ABIS, LANGUAGES, VERIFIED } from '../lib/discord';
+import { ABIS, LANGUAGES, SIDE_PACKAGE, VERIFIED } from '../lib/discord';
 
 const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
 const languageOptions = LANGUAGES.map((code) => ({
@@ -75,7 +75,7 @@ const languageOptions = LANGUAGES.map((code) => ({
          <input
             type="text"
             id="pkg"
-            value="com.discord.phoenix"
+            value={SIDE_PACKAGE}
             spellcheck="false"
             autocapitalize="off"
             autocomplete="off"
@@ -171,22 +171,25 @@ import { byId } from '../lib/dom';
 import { checkPackage } from '../lib/inputs';
 import pins from '../pkg/discord.json';
 import { Build } from '../pkg/patcher_web.js';
+import { save, saved } from '../lib/preferences';
 
 const versions = byId('ver', HTMLSelectElement);
 const density = byId('dpi', HTMLSelectElement);
 const splits = new Map<number, Record<string, unknown>>([
    [pins.android.versionCode, pins.android.splits],
 ]);
-let preferred = Math.round((window.devicePixelRatio || 1) * 160);
+let preferredDpi =
+   DENSITIES.find(({ name }) => name === saved('dpi'))?.dpi ??
+   Math.round((window.devicePixelRatio || 1) * 160);
 density.onchange = () => {
-   preferred = DENSITIES.find(({ name }) => name === density.value)?.dpi ?? preferred;
+   preferredDpi = DENSITIES.find(({ name }) => name === density.value)?.dpi ?? preferredDpi;
 };
 
 function syncDensity() {
    const files = splits.get(Number(versions.value));
    const known = DENSITIES.filter(({ name }) => files && Object.hasOwn(files, `config.${name}`));
    const choices = known.length ? known : DENSITIES;
-   const nearest = nearestDensities(preferred, choices)[0];
+   const nearest = nearestDensities(preferredDpi, choices)[0];
    density.replaceChildren(
       ...choices.map(
          ({ name, dpi }) => new Option(`${name} (${dpi} dpi)`, name, false, name === nearest?.name),
@@ -194,27 +197,52 @@ function syncDensity() {
    );
 }
 versions.onchange = syncDensity;
-syncDensity();
 
 const language = (navigator.language || 'en').slice(0, 2).toLowerCase();
 if (LANGUAGES.some((known) => known === language)) byId('lang', HTMLSelectElement).value = language;
 
+let preferredVer = saved('ver');
+for (const id of ['mode', 'abi', 'dpi', 'lang', 'ver']) {
+   const select = byId(id, HTMLSelectElement);
+   const value = select === versions ? preferredVer : saved(id);
+   if (value && [...select.options].some((option) => option.value === value)) select.value = value;
+   select.addEventListener('change', () => {
+      if (select === versions) preferredVer = select.value;
+      save(id, select.value);
+   });
+}
+syncDensity();
+
+for (const id of ['pkg', 'label']) {
+   const input = byId(id, HTMLInputElement);
+   const value = saved(id);
+   if (value && (input.maxLength < 0 || value.length <= input.maxLength)) input.value = value;
+   input.addEventListener('input', () => save(id, input.value.trim()));
+}
+
 const mode = byId('mode', HTMLSelectElement);
-mode.onchange = () => {
+const syncMode = () => {
    byId('pkg-row', HTMLDivElement).hidden = mode.value === 'replace';
    byId('label', HTMLInputElement).placeholder = mode.value === 'replace' ? 'Discord' : SIDE_LABEL;
    checkPackage();
 };
+mode.onchange = syncMode;
 byId('pkg', HTMLInputElement).oninput = checkPackage;
+syncMode();
 
 // Stock Discord takes no plugins, so the plugin section hides on Android. The switch shows once
 // the deployed patcher can leave the gate alone.
 byId('unlock-row', HTMLElement).hidden = !('keepStock' in Build.prototype);
 const unlock = byId('unlock', HTMLInputElement);
+const savedUnlock = saved('unlock');
+if (savedUnlock === 'true' || savedUnlock === 'false') unlock.checked = savedUnlock === 'true';
 const syncUnlock = () => {
    document.documentElement.toggleAttribute('data-stock', !unlock.checked);
 };
-unlock.onchange = syncUnlock;
+unlock.onchange = () => {
+   save('unlock', String(unlock.checked));
+   syncUnlock();
+};
 syncUnlock();
 
 interface TrackerIndex {
@@ -228,14 +256,18 @@ interface Builds {
 const listed = (code: number) => [...versions.options].find(({ value }) => Number(value) === code);
 
 /** Labels `code`, adding it in newest-first order if it isn't listed yet. */
-function offer(code: number, label: string): HTMLOptionElement {
+function offer(code: number, verified: boolean) {
    const option = listed(code) ?? new Option('', String(code));
-   option.text = `${code} (${label})`;
+   option.text = `${code} (${verified ? 'verified' : 'alpha, untested'})`;
    if (!option.parentElement) {
       const older = [...versions.options].find(({ value }) => Number(value) < code) ?? null;
       versions.add(option, older);
    }
-   return option;
+   // A saved build can arrive from either request. Only a user change pins a version.
+   if (option.value === preferredVer || (verified && versions.value !== preferredVer)) {
+      option.selected = true;
+      versions.dispatchEvent(new Event('input', { bubbles: true }));
+   }
 }
 
 // The build an owner approved into sunbird's web/discord.json is what the app offers as its
@@ -246,7 +278,7 @@ fetch('https://update.sunbird.tools/discord.json')
       const code = android?.versionCode;
       if (!code) return;
       if (android.splits) splits.set(code, android.splits);
-      if (!VERIFIED.includes(code)) offer(code, 'verified').selected = true;
+      if (!VERIFIED.includes(code)) offer(code, true);
       syncDensity();
    })
    .catch(() => {});
@@ -255,7 +287,7 @@ fetch(`${TRACKER}/tracker/index`)
    .then((response) => response.json() as Promise<TrackerIndex>)
    .then(({ latest }) => {
       const alpha = latest?.alpha;
-      if (alpha && !listed(alpha)) offer(alpha, 'alpha, untested');
+      if (alpha && !listed(alpha)) offer(alpha, false);
    })
    .catch(() => {});
 </script>

@@ -20,12 +20,18 @@ const image = new URL('/og.png', Astro.site);
       <meta name="theme-color" content="#08080a" media="(prefers-color-scheme: dark)">
       <script is:inline>
       {
-         const theme = localStorage.getItem('theme');
-         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-
          const tabs = ['android', 'ios', 'windows', 'linux', 'macos'];
          const hash = location.hash.slice(1).toLowerCase();
          let platform = tabs.includes(hash) ? hash : '';
+         try {
+            const theme = localStorage.getItem('theme');
+            if (theme === 'light' || theme === 'dark') {
+               document.documentElement.dataset.theme = theme;
+            }
+            const saved = localStorage.getItem('platform');
+            if (!platform && tabs.includes(saved)) platform = saved;
+         } catch {}
+
          if (!platform) {
             const ua = navigator.userAgent;
             if (/Android/i.test(ua)) platform = 'android';
