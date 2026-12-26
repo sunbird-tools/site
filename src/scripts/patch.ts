@@ -9,6 +9,7 @@ import {
    tryDownload,
 } from '../lib/download';
 import {
+   appIcon,
    checkPackage,
    chosenLabel,
    chosenPackage,
@@ -60,7 +61,7 @@ function patch(request: PatchRequest): Promise<Blob> {
    });
 }
 
-async function patchAndOffer(code: number, abi: Abi, apks: Uint8Array[]) {
+async function patchAndOffer(code: number, abi: Abi, apks: Uint8Array[], icon: File | null) {
    // Stock Discord takes neither, whatever the plugin section still holds.
    const stock = isStock();
    const plugins = stock ? null : await readPlugins();
@@ -81,6 +82,7 @@ async function patchAndOffer(code: number, abi: Abi, apks: Uint8Array[]) {
 
    const apk = await patch({
       apks,
+      icon,
       libraries,
       plugins,
       frida,
@@ -134,14 +136,21 @@ function showManual(splits: Splits) {
    byId('manual', HTMLElement).hidden = false;
    setBusy(false);
 
-   byId('files', HTMLInputElement).onchange = async ({ target }) => {
+   const picker = byId('files', HTMLInputElement);
+   picker.onchange = async () => {
+      if (!appIcon.reportValidity()) {
+         picker.value = '';
+         return;
+      }
       try {
          setBusy(true);
-         const files = [...((target as HTMLInputElement).files ?? [])];
+         const icon = appIcon.files?.[0] ?? null;
+         const files = [...(picker.files ?? [])];
          await patchAndOffer(
             splits.code,
             splits.abi,
             await Promise.all(files.map(async (file) => new Uint8Array(await file.arrayBuffer()))),
+            icon,
          );
          setBusy(false);
       } catch (error) {
@@ -151,6 +160,8 @@ function showManual(splits: Splits) {
 }
 
 go.onclick = async () => {
+   if (!appIcon.reportValidity()) return;
+   const icon = appIcon.files?.[0] ?? null;
    if (!checkPackage()) {
       failure.textContent = `Use a valid package name like ${SIDE_PACKAGE} (not ${PACKAGE}).`;
       failure.hidden = false;
@@ -186,12 +197,12 @@ go.onclick = async () => {
                : Promise.resolve(null),
          ),
       ]);
-      await patchAndOffer(splits.code, splits.abi, [
-         base,
-         abi,
-         density,
-         ...(language ? [language] : []),
-      ]);
+      await patchAndOffer(
+         splits.code,
+         splits.abi,
+         [base, abi, density, ...(language ? [language] : [])],
+         icon,
+      );
       setBusy(false);
    } catch (error) {
       // fetch throws TypeError when CORS or the network blocks the proxy.

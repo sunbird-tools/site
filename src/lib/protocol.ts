@@ -22,6 +22,7 @@ export interface Frida {
 
 export interface IpaRequest {
    ipa: Blob;
+   icon: Blob | null;
    loader: Uint8Array;
    plugins: PluginSource[];
 }
@@ -31,6 +32,7 @@ export type IpaReply = { kind: 'ipa'; ipa: Blob } | { kind: 'error'; message: st
 /** `plugins` is null with the runtime off, which leaves only the access patches. `stock` leaves those out too, for Discord as it ships. */
 export interface PatchRequest {
    apks: Uint8Array[];
+   icon: Blob | null;
    libraries: Library[];
    plugins: PluginSource[] | null;
    frida: Frida | null;

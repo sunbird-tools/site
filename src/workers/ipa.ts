@@ -13,6 +13,7 @@ scope.onmessage = async ({ data: request }) => {
    const build = new IpaBuild();
 
    try {
+      if (request.icon) build.setIcon(new Uint8Array(await request.icon.arrayBuffer()));
       build.setLoader(request.loader);
       for (const { name, source } of request.plugins) {
          if (typeof source === 'string') build.addPlugin(name, source);

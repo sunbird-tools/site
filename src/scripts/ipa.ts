@@ -1,7 +1,7 @@
 import { IOS_IPA, IOS_LOADER, MIRROR, MIRRORED } from '../lib/discord';
 import { byId } from '../lib/dom';
 import { downloadFile, fetchBytes, sha256 } from '../lib/download';
-import { readPlugins } from '../lib/inputs';
+import { appIcon, readPlugins } from '../lib/inputs';
 import { Step, megabytes, resetProgress } from '../lib/progress';
 import type { IpaReply, IpaRequest } from '../lib/protocol';
 
@@ -76,6 +76,8 @@ function setBusy(busy: boolean) {
 }
 
 go.onclick = async () => {
+   if (!appIcon.reportValidity()) return;
+   const icon = appIcon.files?.[0] ?? null;
    setBusy(true);
    warning.hidden = true;
    failure.hidden = true;
@@ -90,7 +92,7 @@ go.onclick = async () => {
       const loader = await fetchBytes(IOS_LOADER);
       const step = new Step('Patch IPA');
       step.progress(0.5, 'working…');
-      const patched = await patch({ ipa, loader, plugins });
+      const patched = await patch({ ipa, icon, loader, plugins });
       step.done(megabytes(patched.size));
 
       const link = byId('ipa-dl', HTMLAnchorElement);

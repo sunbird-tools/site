@@ -5,6 +5,8 @@ import { downloadPlugin, registry } from './registry';
 import { Step, log, megabytes } from './progress';
 import type { Frida, FridaScript, PluginSource } from './protocol';
 
+export const appIcon = byId('app-icon', HTMLInputElement);
+
 export interface Splits {
    code: number;
    abi: Abi;

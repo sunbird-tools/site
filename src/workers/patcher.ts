@@ -15,6 +15,7 @@ scope.onmessage = async ({ data: request }) => {
    const build = new Build();
 
    try {
+      if (request.icon) build.setIcon(new Uint8Array(await request.icon.arrayBuffer()));
       for (const apk of request.apks) build.addApk(apk);
 
       if (request.stock) {

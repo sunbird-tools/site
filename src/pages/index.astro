@@ -1,4 +1,5 @@
 ---
+import AppIcon from '../components/AppIcon.astro';
 import Contributors from '../components/Contributors.astro';
 import Desktop from '../components/Desktop.astro';
 import Faq from '../components/Faq.astro';
@@ -86,6 +87,10 @@ const questions = [
 
       <div class="tab-lead" data-tabs="ios">
          <Ios />
+      </div>
+
+      <div class="tab-lead" data-tabs="android ios">
+         <AppIcon />
       </div>
 
       <div class="plugin-stage" data-tabs="android ios">

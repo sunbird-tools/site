@@ -1,0 +1,99 @@
+<section class="group">
+   <div class="group-head">
+      <h2>App icon</h2>
+      <button type="button" id="icon-reset" hidden>Use default</button>
+   </div>
+   <label class="file-picker">
+      <input type="file" id="app-icon" accept="image/png,.png" aria-label="Choose app icon PNG">
+      <img id="icon-preview" alt="" width="44" height="44" hidden>
+      <span class="file-btn">Choose PNG</span>
+      <span class="file-label" id="icon-label" aria-live="polite">Discord's default icon</span>
+   </label>
+   <p class="note">Optional. Up to 4096 × 4096 pixels. We crop the center to a square.</p>
+   <p id="icon-error" class="err" role="alert" hidden></p>
+</section>
+
+<style>
+.file-picker:focus-within {
+   outline: 2px solid var(--accent);
+   outline-offset: 3px;
+}
+
+img {
+   flex-shrink: 0;
+   object-fit: cover;
+   border-radius: 22%;
+}
+
+button {
+   font-size: 13px;
+   padding: 5px 10px;
+}
+
+.note {
+   margin-top: 6px;
+}
+</style>
+
+<script>
+import { byId } from '../lib/dom';
+import { appIcon } from '../lib/inputs';
+
+const preview = byId('icon-preview', HTMLImageElement);
+const label = byId('icon-label', HTMLElement);
+const reset = byId('icon-reset', HTMLButtonElement);
+const error = byId('icon-error', HTMLElement);
+const original = label.textContent;
+
+function invalid(message: string) {
+   error.textContent = message;
+   error.hidden = false;
+   appIcon.setCustomValidity(message);
+}
+
+async function update() {
+   const file = appIcon.files?.[0];
+   reset.hidden = !file;
+   label.textContent = file?.name ?? original;
+   error.hidden = true;
+   preview.hidden = true;
+   preview.removeAttribute('src');
+   appIcon.setCustomValidity(file ? 'Checking image…' : '');
+   if (!file) return;
+
+   // Check the PNG header and the patcher's size limit before decoding the preview.
+   let url: string | undefined;
+   try {
+      const header = new DataView(await file.slice(0, 24).arrayBuffer());
+      if (appIcon.files?.[0] !== file) return;
+      if (
+         header.byteLength < 24 ||
+         header.getUint32(0) !== 0x89504e47 ||
+         header.getUint32(4) !== 0x0d0a1a0a
+      ) {
+         return invalid('Choose a PNG image.');
+      }
+      if (header.getUint32(16) > 4096 || header.getUint32(20) > 4096) {
+         return invalid('Choose a PNG no larger than 4096 × 4096 pixels.');
+      }
+      url = URL.createObjectURL(file);
+      preview.src = url;
+      await preview.decode();
+      if (appIcon.files?.[0] !== file) return;
+      preview.hidden = false;
+      appIcon.setCustomValidity('');
+   } catch {
+      if (appIcon.files?.[0] === file) invalid('Could not read this image. Choose another PNG.');
+   } finally {
+      if (url) URL.revokeObjectURL(url);
+   }
+}
+
+appIcon.addEventListener('change', update);
+if (appIcon.files?.length) update();
+reset.onclick = () => {
+   appIcon.value = '';
+   update();
+   appIcon.focus();
+};
+</script>
