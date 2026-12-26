@@ -384,7 +384,8 @@ void registry().then((releases) => {
       const fragment = document.importNode(template.content, true);
       const input = query(fragment, 'input', HTMLInputElement);
       input.value = release.name;
-      input.checked = existing?.checked ?? (selectAll || (savedPlugins?.includes(release.name) ?? false));
+      input.checked =
+         existing?.checked ?? (selectAll || (savedPlugins?.includes(release.name) ?? false));
       query(fragment, '.plugin-name', HTMLSpanElement).textContent =
          `${release.name} v${release.version}`;
       query(fragment, '.plugin-desc', HTMLSpanElement).textContent = release.description;
