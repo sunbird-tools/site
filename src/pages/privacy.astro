@@ -24,8 +24,9 @@ import Base from '../layouts/Base.astro';
 
       <h2>Patching</h2>
       <p>
-         Patching runs in your browser. Files you select and the patched files it builds stay on
-         your device, and nothing is uploaded.
+         Patching and custom APK signing run locally in your browser. Files you select, signing
+         keystores, passwords, and the patched files it builds stay on your device, and nothing is
+         uploaded.
       </p>
 
       <h2>What the site fetches</h2>
@@ -50,7 +51,16 @@ import Base from '../layouts/Base.astro';
       </p>
 
       <h2>Stored in your browser</h2>
-      <p>Your light or dark theme choice, in local storage.</p>
+      <p>
+         Your light or dark theme choice and patching preferences in local storage. If you opt in to
+         remembering a custom signing keystore, only the original encrypted
+         <code>.p12</code>
+         or{' '}
+         <code>.pfx</code>
+         file (and public certificate metadata such as its alias and SHA-256 fingerprint) is stored
+         in IndexedDB; passwords and decrypted private keys are never saved. You can remove it at
+         any time from the APK signing section.
+      </p>
 
       <h2>Source</h2>
       <p>

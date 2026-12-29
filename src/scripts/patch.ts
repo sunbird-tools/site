@@ -20,7 +20,14 @@ import {
    type Splits,
 } from '../lib/inputs';
 import { Step, log, megabytes, resetProgress } from '../lib/progress';
-import type { Library, PatchReply, PatchRequest } from '../lib/protocol';
+import type {
+   KeyAliasInfo,
+   Library,
+   PatchReply,
+   PatchRequest,
+   SigningRequest,
+} from '../lib/protocol';
+import { resolveSigningRequest, signingMode } from '../lib/signing';
 
 const go = byId('go', HTMLButtonElement);
 const failure = byId('err', HTMLParagraphElement);
@@ -31,7 +38,7 @@ function setBusy(busy: boolean) {
    go.textContent = busy ? 'Patching…' : 'Patch Discord';
 }
 
-function patch(request: PatchRequest): Promise<Blob> {
+function patch(request: PatchRequest): Promise<{ apk: Blob; signing: KeyAliasInfo | null }> {
    return new Promise((resolve, reject) => {
       const worker = new Worker(new URL('../workers/patcher.ts', import.meta.url), {
          type: 'module',
@@ -40,8 +47,9 @@ function patch(request: PatchRequest): Promise<Blob> {
       worker.onmessage = ({ data: reply }: MessageEvent<PatchReply>) => {
          if (reply.kind === 'log') return log(reply.line);
          worker.terminate();
-         if (reply.kind === 'apk') resolve(reply.apk);
-         else reject(new Error(reply.message));
+         if (reply.kind === 'apk') resolve({ apk: reply.apk, signing: reply.signing });
+         else if (reply.kind === 'error') reject(new Error(reply.message));
+         else reject(new Error('Unexpected response from patcher worker.'));
       };
 
       worker.onerror = (event) => {
@@ -49,10 +57,11 @@ function patch(request: PatchRequest): Promise<Blob> {
          reject(new Error(event.message));
       };
 
-      const buffers = [
+      const buffers: Uint8Array[] = [
          ...request.apks,
          ...request.libraries.map((library) => library.bytes),
          ...(request.frida ? [request.frida.gadget] : []),
+         ...(request.signing.kind === 'custom' ? [request.signing.p12] : []),
       ];
       worker.postMessage(
          request,
@@ -61,12 +70,20 @@ function patch(request: PatchRequest): Promise<Blob> {
    });
 }
 
-async function patchAndOffer(code: number, abi: Abi, apks: Uint8Array[], icon: File | null) {
+async function patchAndOffer(
+   code: number,
+   abi: Abi,
+   apks: Uint8Array[],
+   icon: File | null,
+   signing: SigningRequest,
+) {
    // Stock Discord takes neither, whatever the plugin section still holds.
    const stock = isStock();
    const plugins = stock ? null : await readPlugins();
    const frida = stock ? null : await readFrida();
-   const step = new Step('Patch and sign');
+   const step = new Step(
+      signing.kind === 'custom' ? 'Patch and sign (custom key)' : 'Patch and sign',
+   );
    step.progress(0.5, 'working…');
 
    const packageName = chosenPackage();
@@ -80,7 +97,8 @@ async function patchAndOffer(code: number, abi: Abi, apks: Uint8Array[], icon: F
         )
       : [];
 
-   const apk = await patch({
+   const result = await patch({
+      kind: 'patch',
       apks,
       icon,
       libraries,
@@ -89,14 +107,25 @@ async function patchAndOffer(code: number, abi: Abi, apks: Uint8Array[], icon: F
       stock,
       packageName,
       label: chosenLabel(side),
+      signing,
    });
-   step.done(megabytes(apk.size));
+   step.done(megabytes(result.apk.size));
 
    byId('note-side', HTMLElement).hidden = !side;
-   byId('note-replace', HTMLElement).hidden = side;
+   byId('note-replace', HTMLElement).hidden = side || result.signing !== null;
+   byId('note-replace-custom', HTMLElement).hidden = side || result.signing === null;
+   const customNote = byId('note-custom-key', HTMLElement);
+   customNote.hidden = result.signing === null;
+   if (result.signing) {
+      byId('result-fp', HTMLElement).textContent = result.signing.sha256Fingerprint;
+      byId('result-alias', HTMLElement).textContent =
+         `${result.signing.alias} (${result.signing.algorithm})`;
+   }
+   byId('note-sunbird-update', HTMLElement).hidden = result.signing !== null;
+
    const link = byId('dl', HTMLAnchorElement);
    if (apkUrl) URL.revokeObjectURL(apkUrl);
-   apkUrl = URL.createObjectURL(apk);
+   apkUrl = URL.createObjectURL(result.apk);
    link.href = apkUrl;
    link.download = `discord-${code}-${stock ? 'stock' : 'sunbird'}${side ? '-side' : ''}.apk`;
    byId('result', HTMLElement).hidden = false;
@@ -144,6 +173,8 @@ function showManual(splits: Splits) {
       }
       try {
          setBusy(true);
+         failure.hidden = true;
+         const signing = await resolveSigningRequest();
          const icon = appIcon.files?.[0] ?? null;
          const files = [...(picker.files ?? [])];
          await patchAndOffer(
@@ -151,6 +182,7 @@ function showManual(splits: Splits) {
             splits.abi,
             await Promise.all(files.map(async (file) => new Uint8Array(await file.arrayBuffer()))),
             icon,
+            signing,
          );
          setBusy(false);
       } catch (error) {
@@ -175,6 +207,18 @@ go.onclick = async () => {
    byId('manual', HTMLElement).hidden = true;
    byId('result', HTMLElement).hidden = true;
    resetProgress('android');
+
+   // Validate custom signing credentials before downloading Discord's splits.
+   let signing: SigningRequest;
+   try {
+      const signStep = signingMode() === 'sunbird' ? null : new Step('Verify signing key');
+      signing = await resolveSigningRequest();
+      signStep?.done('ready');
+   } catch (error) {
+      document.dispatchEvent(new CustomEvent('sunbird:open-signing'));
+      return fail(error);
+   }
+
    if (!PROXY) return showManual(splits);
 
    // The splits download side by side, and the first failure stops the rest.
@@ -202,11 +246,13 @@ go.onclick = async () => {
          splits.abi,
          [base, abi, density, ...(language ? [language] : [])],
          icon,
+         signing,
       );
       setBusy(false);
    } catch (error) {
       // fetch throws TypeError when CORS or the network blocks the proxy.
       if (!(error instanceof TypeError)) return fail(error);
+      if (signing.kind === 'custom') signing.p12.fill(0);
       log(`download blocked (${error.message}); switching to manual mode`);
       showManual(splits);
    }

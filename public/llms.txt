@@ -27,10 +27,13 @@ quoting them from memory.
 
 - **Android (9+, arm64 or armv7):** Pick a version, install mode (`Replace Discord` = `com.discord`;
   `Alongside Discord` = `tools.sunbird.sunbird` by default), architecture, screen density, language,
-  and plugins, then press **Patch Discord** (APK is built in the browser). For `Replace Discord`,
-  uninstall Play Store Discord first (different signing key). Update later by patching a newer build
-  and installing over the old one to stay signed in. No root or Xposed needed; an optional Frida
-  gadget can be embedded for debugging.
+  and plugins, then press **Patch Discord** (APK is built in the browser). By default it signs with
+  Sunbird's shared key; optionally expand **APK signing** to import a `.p12`/`.pfx` keystore
+  (including Morphe Manager exports) or generate a new password-protected PKCS#12 keystore locally.
+  For `Replace Discord`, uninstall Play Store Discord first (different signing key). Update later
+  by patching a newer build with the same signing key and installing over the old one to stay signed
+  in (custom-signed builds update via the browser patcher rather than Sunbird's native in-app
+  updater). No root or Xposed needed; an optional Frida gadget can be embedded for debugging.
 - **iOS (arm64):** Let the site fetch the mirrored decrypted IPA or select your own decrypted IPA,
   pick plugins, press **Patch IPA**, then sideload with AltStore or Sideloadly. Open Discord, switch
   to the new native client, and relaunch.

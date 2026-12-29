@@ -4,12 +4,17 @@ const REPO = 'https://github.com/sunbird-tools/morphe-patches';
 
 <section class="group">
    <div class="group-head">
-      <h2>Or patch with your own key</h2>
+      <h2>Using Morphe instead</h2>
    </div>
    <div class="box morphe">
       <p class="note">
-         <b>Morphe.</b>{' '}Patch Discord in the Morphe app and sign it with your own key, so the
-         in-app updater keeps working. The browser patcher above signs with Sunbird's shared key.
+         <b>Already use Morphe?</b>{' '}You can now import your Morphe <code>.p12</code> keystore
+         directly in
+         <button type="button" class="inline-link" id="open-signing-link">APK signing</button>{' '}
+         above to install newer Sunbird builds over a Morphe-patched Discord without losing data.
+         Morphe Manager remains available if you prefer patching inside the app (note that
+         custom-signed builds update by repatching with the same key, not through Sunbird's native
+         in-app updater).
       </p>
       <ol class="morphe-steps">
          <li>
@@ -26,6 +31,25 @@ const REPO = 'https://github.com/sunbird-tools/morphe-patches';
 <style>
 .morphe {
    padding: 16px;
+}
+
+.inline-link {
+   display: inline;
+   padding: 0;
+   font: inherit;
+   font-weight: 600;
+   color: var(--text);
+   background: none;
+   border: 0;
+   text-decoration: underline;
+   text-decoration-color: var(--border-strong);
+   text-underline-offset: 3px;
+
+   &:hover:not(:disabled) {
+      background: none;
+      border: 0;
+      text-decoration-color: var(--text);
+   }
 }
 
 .morphe-steps {
@@ -47,3 +71,11 @@ const REPO = 'https://github.com/sunbird-tools/morphe-patches';
    border-radius: calc(var(--radius) - 2px);
 }
 </style>
+
+<script>
+import { byId } from '../lib/dom';
+
+byId('open-signing-link', HTMLButtonElement).onclick = () => {
+   document.dispatchEvent(new CustomEvent('sunbird:open-signing'));
+};
+</script>

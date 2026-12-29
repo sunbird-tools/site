@@ -12,6 +12,7 @@ import Plugins from '../components/Plugins.astro';
 import Progress from '../components/Progress.astro';
 import Result from '../components/Result.astro';
 import Setup from '../components/Setup.astro';
+import Signing from '../components/Signing.astro';
 import Topbar from '../components/Topbar.astro';
 import Base from '../layouts/Base.astro';
 
@@ -95,6 +96,10 @@ const questions = [
 
       <div class="plugin-stage" data-tabs="android ios">
          <Plugins />
+      </div>
+
+      <div data-tabs="android">
+         <Signing />
       </div>
 
       <div class="actions" data-tabs="android">
@@ -306,6 +311,7 @@ import { byId } from '../lib/dom';
 import { chosenPackage } from '../lib/inputs';
 import type { PlatformId } from '../lib/platforms';
 import { save } from '../lib/preferences';
+import { signingSummaryLabel } from '../lib/signing';
 
 const VALID_TABS: readonly PlatformId[] = ['android', 'ios', 'windows', 'linux', 'macos'];
 const isTab = (value: string | undefined): value is PlatformId =>
@@ -417,6 +423,7 @@ const update = () => {
    const unlocked = fridaOn.checked ? `${base} + Frida` : base;
    const extras = unlock.checked ? unlocked : 'stock Discord';
    const target = chosenPackage() || SIDE_PACKAGE;
+   const signing = signingSummaryLabel();
 
    summary.replaceChildren(
       part(`Build ${version.value}`, true),
@@ -424,6 +431,7 @@ const update = () => {
       part(extras, true),
       sep(),
       part(target),
+      ...(signing ? [sep(), part(signing, true)] : []),
    );
 
    const pickedIpa = ipaFile.files?.[0]?.name ?? `Discord ${IOS_IPA.version}`;
