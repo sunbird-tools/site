@@ -9,9 +9,10 @@ import { IOS_IPA } from '../lib/discord';
    <div class="box ios">
       <p class="note">
          With no IPA selected, the site fetches a decrypted Discord {IOS_IPA.version} IPA from
-         dl.redeem.saarland, a third-party mirror Sunbird does not run, and checks it against a
-         known SHA-256. Select your own decrypted IPA to patch that one instead. Patching happens in
-         your browser with the plugins picked below.
+         dl.redeem.saarland, a third-party mirror Sunbird does not run. The site checks the IPA
+         against the mirror&apos;s published SHA-256. This checks download integrity and does not
+         establish that Discord published the file. Select your own decrypted IPA to patch that one
+         instead. Patching happens in your browser with the plugins picked below.
       </p>
       <label class="file-picker">
          <input type="file" id="ipa-file" accept=".ipa,application/octet-stream">
